@@ -123,7 +123,7 @@ Fill in the template. `deploy/cloudfront-config.json` sets:
 
 - HTTPS only, with HTTP redirected to HTTPS, and TLS 1.2 or newer.
 - `index.html` as the root page.
-- AWS's managed **CachingOptimized** cache policy and **SecurityHeadersPolicy** response headers.
+- AWS's managed **CachingDisabled** cache policy (every request goes to S3, so releases need no invalidation) and **SecurityHeadersPolicy** response headers. To cache at the edge later, switch to **CachingOptimized** (`658327ea-f89d-4fab-a63d-7e88639e58f6`) and invalidate `/*` after each release.
 - Price class 100 (US, Canada, Europe edge locations: the cheapest).
 
 ```bash
@@ -169,7 +169,7 @@ chmod +x release.sh
 ./release.sh
 ```
 
-It syncs `generator/` to the bucket (`--delete` removes files you've deleted locally) and clears CloudFront's cache.
+It syncs `generator/` to the bucket (`--delete` removes files you've deleted locally). With caching disabled in CloudFront there is no cache to clear.
 
 Check the site on the CloudFront domain before DNS points at it. Wait for the distribution first:
 
@@ -201,7 +201,7 @@ Then open https://inspection.elliscode.com in a browser and check that the form 
 
 ## Operating it
 
-- **Release a change:** `./release.sh`. It uploads `generator/` and clears the CloudFront cache. Visitors get the new version on their next reload. Each release uses one invalidation path (`/*`). The first 1,000 per month are free.
+- **Release a change:** `./release.sh`. It uploads `generator/`; CloudFront's caching is disabled, so visitors get the new version on their next reload. If caching is turned back on (CachingOptimized), run `aws cloudfront create-invalidation --distribution-id $DISTRIBUTION_ID --paths "/*"` after each release. The first 1,000 invalidation paths per month are free.
 - **What's public:** everything in `generator/` is world-readable once deployed. That includes `field-options.js`, the suggestion data built from the downloaded inspection reports: real facility comments and violation text, and the county office addresses and phone numbers. Inspection reports are public records, but check you're happy publishing that set.
 - **Saved drafts belong to the address.** The browser keeps the draft per site, so a draft made in a local copy (`file://…/index.html`) does not show up on https://inspection.elliscode.com, and moving the site to another domain would leave drafts behind.
 - **Cost:** for a handful of users this is pennies a month: S3 storage for ~2 MB plus CloudFront requests and transfer. ACM certificates used with CloudFront are free.

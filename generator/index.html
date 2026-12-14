@@ -48,9 +48,14 @@
       <button type="button" id="btn-save" class="dev-only">Save JSON</button>
       <label class="zoom">Zoom
         <select id="zoom">
-          <option value="0.6">60%</option>
+          <option value="0.5">50%</option>
           <option value="0.75">75%</option>
           <option value="1" selected>100%</option>
+          <option value="1.25">125%</option>
+          <option value="1.5">150%</option>
+          <option value="1.75">175%</option>
+          <!-- Phones: shows a pinched zoom that is not one of the above. -->
+          <option value="" id="zoom-custom" hidden></option>
         </select>
       </label>
       <button type="button" id="btn-print" class="primary">Print / Save PDF</button>
@@ -59,8 +64,42 @@
 
   <main class="layout">
     <form id="form" class="form" autocomplete="off" onsubmit="return false"></form>
-    <section id="preview" class="preview" aria-label="Report preview"></section>
+    <section id="preview" class="preview" aria-label="Report preview">
+      <!-- Phones: the report pans and pinch-zooms inside the pane (see app.js). -->
+      <div class="preview-tools">
+        <!-- "+ Add" also covers sections the report leaves out while they are empty. -->
+        <div class="add-menu" id="add-menu" hidden>
+          <button type="button" data-add="violation">Violation</button>
+          <button type="button" data-add="temp">Temperature</button>
+          <button type="button" data-add="comment">Inspection comment</button>
+        </div>
+        <button type="button" id="btn-add" aria-expanded="false" aria-controls="add-menu">+ Add</button>
+        <button type="button" id="btn-fit" class="fit">Fit width</button>
+      </div>
+    </section>
   </main>
+
+  <!-- Tapping a part of the preview opens its form fields here (see openEditor in app.js). -->
+  <div id="editor" class="editor" hidden>
+    <div class="editor-panel" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+      <div class="editor-head">
+        <h2 id="editor-title">Edit</h2>
+        <button type="button" id="editor-done" class="primary">Done</button>
+      </div>
+      <div id="editor-body" class="editor-body"></div>
+    </div>
+  </div>
+
+  <!-- First visit only (see initWelcome in app.js). -->
+  <div id="welcome" class="editor" hidden>
+    <div class="editor-panel welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <div class="editor-body">
+        <h2 id="welcome-title">Welcome to the Inspection Report Generator!</h2>
+        <p>You can modify the report in either &ldquo;Entry&rdquo; mode using the dropdowns, or in &ldquo;Preview&rdquo; mode by clicking around the report preview.</p>
+        <div class="welcome-actions"><button type="button" id="welcome-ok" class="primary">Got it</button></div>
+      </div>
+    </div>
+  </div>
 
   <div id="datalists" hidden></div>
 

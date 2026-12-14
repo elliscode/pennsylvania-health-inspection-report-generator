@@ -114,6 +114,12 @@
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  // Form rows (item rows, violation cards, ...) as the form orders them. A row
+  // open in the edit dialog has a hidden stand-in in its place (see
+  // openEditor) that points at it.
+  const real = (el) => el?._moved || el;
+  const rowsIn = (sel) => $$(sel).map(real).filter((el) => el.isConnected);
+  const rowIn = (sel) => real($(sel));
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -327,7 +333,7 @@
         h("button", { type: "button", class: "add-violation", onclick: () => {
           const card = addViolation();
           sync();
-          $("[data-f=item]", card).focus();
+          $(".item-pick .suggest-input", card).focus();
         } }, "+ Add violation")
       ),
       mc ? fieldset("Disinfectant / sanitizer and CFSM", h("div", { class: "grid" }, MC_SANITIZER.map(simpleField))) : null,
@@ -515,12 +521,12 @@
   }
 
   function setAllItems(items) {
-    for (const row of $$("#items .item-row")) setItemRow(row, statusParts(items[row.dataset.item]));
+    for (const row of rowsIn("#items .item-row")) setItemRow(row, statusParts(items[row.dataset.item]));
     sync();
   }
 
   function markItemOut(num, repeat) {
-    const row = $(`#items .item-row[data-item="${num}"]`);
+    const row = rowIn(`#items .item-row[data-item="${num}"]`);
     if (!row) return;
     const p = statusParts(joinStatus({
       base: $("[data-part=base]", row).value,
@@ -540,17 +546,28 @@
   // word typed must appear in a suggestion. Enter or a click picks the
   // highlighted one; Enter with none highlighted uses the typed text as is.
   //   getOptions(): [{ text, note? }] in display order
-  //   onPick(text): called with the chosen or typed text
-  function suggestBox({ placeholder, getOptions, onPick, emptyText = "No matches" }) {
+  //   onPick(text, option): called with the chosen or typed text
+  //   current(): with this, the box picks one of the options instead (like a
+  //     dropdown you can type in): it shows current()'s text, lists every
+  //     option on focus, Enter takes the top match, and typed text that
+  //     matches nothing is dropped when the box loses focus. A typed number
+  //     lists the option starting "<number>." first.
+  function suggestBox({ placeholder, getOptions, onPick, emptyText = "No matches", current = null }) {
     const MAX = 60;
     const input = h("input", { type: "text", class: "suggest-input", placeholder, autocomplete: "off" });
     const list = h("ul", { class: "suggest-list", hidden: true });
     let shown = [];
     let active = -1;
+    let typed = false; // choose mode: filter only once the user types
 
     const matches = () => {
-      const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
-      return getOptions().filter((o) => words.every((w) => o.text.toLowerCase().includes(w)));
+      const words = current && !typed ? [] : input.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const found = getOptions().filter((o) => words.every((w) => o.text.toLowerCase().includes(w)));
+      if (current && /^\d+$/.test(words[0] || "")) {
+        const exact = (o) => o.text.startsWith(`${words[0]}.`);
+        return [...found.filter(exact), ...found.filter((o) => !exact(o))];
+      }
+      return found;
     };
     const highlight = (i) => {
       active = i;
@@ -563,26 +580,44 @@
       const typed = input.value.trim();
       list.replaceChildren(...[
         ...shown.map((o, i) => h("li", {
-          onmousedown: (e) => { e.preventDefault(); pick(o.text); },
+          onmousedown: (e) => { e.preventDefault(); pick(o.text, o); },
           onmousemove: () => highlight(i),
         }, o.text, o.note ? h("span", { class: "suggest-note" }, o.note) : null)),
         all.length > MAX ? h("li", { class: "suggest-more" }, `${all.length - MAX} more: keep typing to narrow down`) : null,
-        !all.length ? h("li", { class: "suggest-more" }, typed ? `${emptyText}. Press Enter to add what you typed.` : emptyText) : null,
+        !all.length ? h("li", { class: "suggest-more" }, input.value.trim() && !current ? `${emptyText}. Press Enter to add what you typed.` : emptyText) : null,
       ].filter(Boolean)); // replaceChildren would print null as text
       list.hidden = false;
       active = -1;
+      if (current && typed && shown.length) highlight(0); // Enter takes the top match
     };
     const close = () => { list.hidden = true; active = -1; };
-    function pick(text) {
+    function pick(text, option) {
       if (!text.trim()) return;
-      onPick(text.trim());
-      input.value = "";
+      onPick(text.trim(), option);
       close();
+      if (current) input.blur(); // done choosing; blur shows the choice (and drops a phone keyboard)
+      else input.value = "";
     }
 
-    input.addEventListener("focus", open);
-    input.addEventListener("input", open);
-    input.addEventListener("blur", close);
+    // Choose mode: on focus the choice moves to the placeholder, so typing
+    // starts a fresh search (selecting the text instead is undone by the
+    // click's mouseup); leaving without a pick puts it back.
+    input.addEventListener("focus", () => {
+      typed = false;
+      if (current) {
+        input.placeholder = current() || placeholder;
+        input.value = "";
+      }
+      open();
+    });
+    input.addEventListener("input", () => { typed = true; open(); });
+    input.addEventListener("blur", () => {
+      close();
+      if (current) {
+        input.value = current();
+        input.placeholder = placeholder;
+      }
+    });
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -591,7 +626,8 @@
         if (n) highlight(e.key === "ArrowDown" ? (active + 1) % n : (active - 1 + n) % n);
       } else if (e.key === "Enter") {
         e.preventDefault();
-        pick(active >= 0 ? shown[active].text : input.value);
+        if (active >= 0) pick(shown[active].text, shown[active]);
+        else if (!current) pick(input.value);
       } else if (e.key === "Escape") {
         close();
       }
@@ -606,6 +642,7 @@
       title: "Remove",
       onclick: (e) => {
         const row = e.target.closest(".row-card, .temp-row, .comment-row");
+        if (editing?.el === row) closeEditor();
         const item = row.matches(".row-card") ? $("[data-f=item]", row).value : "";
         row.remove();
         if (item) releaseItem(item);
@@ -645,7 +682,21 @@
       h(
         "div",
         { class: "grid" },
-        h("label", { class: "field wide" }, h("span", {}, "Item"), h("select", { "data-f": "item", onchange: (e) => onViolationItem(e.target.closest(".row-card")) })),
+        // The hidden select holds the item; the box above it searches items.
+        h("div", { class: "field wide item-pick" }, h("span", {}, "Item"),
+          suggestBox({
+            placeholder: "Type a number or words, e.g. 12 or cold holding",
+            emptyText: "No items match",
+            getOptions: () => templateItems(state.template).map(([n, text]) => ({ text: `${n}. ${text}`, value: String(n) })),
+            current: () => itemLabel($("[data-f=item]", card).value),
+            onPick: (text, o) => {
+              const sel = $("[data-f=item]", card);
+              if (sel.value === o.value) return;
+              sel.value = o.value;
+              sel.dispatchEvent(new Event("change", { bubbles: true }));
+            },
+          }),
+          h("select", { "data-f": "item", hidden: true, onchange: (e) => onViolationItem(e.target.closest(".row-card")) })),
         h("label", { class: "field" }, h("span", {}, "Violation of code"), h("input", { "data-f": "code", list: `dl-vcode-${id}`, value: v.code || "", oninput: (e) => onViolationCode(e.target.closest(".row-card")) })),
         mc
           ? h("label", { class: "field" }, h("span", {}, "Code title"), h("input", { "data-f": "codeTitle", value: v.codeTitle || "" }))
@@ -671,6 +722,11 @@
     return card;
   }
 
+  function itemLabel(num) {
+    const item = num ? templateItems(state.template).find(([n]) => String(n) === String(num)) : null;
+    return item ? `${item[0]}. ${item[1]}` : "";
+  }
+
   function refreshViolationItemOptions(card, selected) {
     const sel = $("[data-f=item]", card);
     const current = selected ?? sel.value;
@@ -681,6 +737,7 @@
       )
     );
     if (current != null && current !== "") sel.value = String(current);
+    $(".item-pick .suggest-input", card).value = itemLabel(sel.value);
   }
 
   function refreshViolationSuggestions(card) {
@@ -726,8 +783,8 @@
 
   // An item no violation points at any more goes back to its default status.
   function releaseItem(num) {
-    const stillUsed = $$("#violations [data-f=item]").some((s) => s.value === num);
-    const row = $(`#items .item-row[data-item="${num}"]`);
+    const stillUsed = rowsIn("#violations .row-card").some((card) => $("[data-f=item]", card).value === num);
+    const row = rowIn(`#items .item-row[data-item="${num}"]`);
     if (stillUsed || !row) return;
     setItemRow(row, statusParts(defaultItems(state.template)[num]));
   }
@@ -780,21 +837,21 @@
       setPath(r, key, v);
     }
     r.items = {};
-    for (const row of $$("#items .item-row")) {
+    for (const row of rowsIn("#items .item-row")) {
       r.items[row.dataset.item] = joinStatus({
         base: $("[data-part=base]", row).value,
         c: $("[data-part=c]", row).checked,
         r: $("[data-part=r]", row).checked,
       });
     }
-    r.temps = $$("#temps .temp-row")
+    r.temps = rowsIn("#temps .temp-row")
       .map((row) => ({
         item: $("[data-f=item]", row).value.trim(),
         location: $("[data-f=location]", row).value.trim(),
         temp: $("[data-f=temp]", row).value.trim().replace(/°F?$/, ""),
       }))
       .filter((t) => t.item || t.location || t.temp);
-    r.violations = $$("#violations .row-card").map((card) => ({
+    r.violations = rowsIn("#violations .row-card").map((card) => ({
       item: $("[data-f=item]", card).value ? +$("[data-f=item]", card).value : null,
       code: $("[data-f=code]", card).value.trim(),
       codeTitle: $("[data-f=codeTitle]", card)?.value.trim() || "",
@@ -802,11 +859,15 @@
       correctBy: isoToMdy($("[data-f=correctBy]", card)?.value || "", pad),
       repeat: $("[data-f=repeat]", card)?.checked ? "Repeat Violation" : "",
     }));
-    r.comments = $$("#comments [data-f=text]").map((t) => t.value.trim()).filter(Boolean);
+    r.comments = rowsIn("#comments .comment-row").map((row) => $("[data-f=text]", row).value.trim()).filter(Boolean);
     return r;
   }
 
   function fill(r) {
+    // The form is rebuilt: put back what the edit dialog holds, and open the
+    // rebuilt copy (picking an agency preset in the dialog lands here).
+    const reopen = editing?.what;
+    closeEditor();
     const base = blankReport(TEMPLATES[r.template] ? r.template : DEFAULT_TEMPLATE);
     state = { ...base, ...r, agency: { ...base.agency, ...(r.agency || {}) }, sanitizer: { ...base.sanitizer, ...(r.sanitizer || {}) } };
     if (!TEMPLATES[state.template]) state.template = DEFAULT_TEMPLATE;
@@ -835,6 +896,7 @@
     state.violations.forEach((v) => addViolation(v));
     state.comments.forEach(addComment);
     sync();
+    if (reopen) openEditor(reopen);
   }
 
   function updatePlaceholders(r) {
@@ -1026,17 +1088,22 @@
     }
   }
 
+  // True while the browser prints: render only what belongs on paper.
+  let printing = false;
+
   function render(r) {
     const rr = resolved(r);
     const tpl = TEMPLATES[rr.template];
     const wm = rr.watermark ? `<div class="r-watermark">${esc(rr.watermark)}</div>` : "";
     const pages = h("div", { class: "pages" });
-    $("#preview").replaceChildren(pages);
+    const old = $("#preview .pages");
+    if (old) old.replaceWith(pages);
+    else $("#preview").prepend(pages);
 
     if (tpl.layout === "montco") {
       const M = window.MontcoRender;
       pages.append(fragment(M.page1(rr, tpl, wm)));
-      paginate(pages, M.sections(rr, tpl), (n) => M.continuationPage(rr, tpl, wm, n));
+      paginate(pages, M.sections(rr, tpl, { showEmpty: !printing }), (n) => M.continuationPage(rr, tpl, wm, n));
     } else {
       pages.append(fragment(renderPage1(rr, wm)));
       paginate(pages, pdaSections(rr), () =>
@@ -1054,10 +1121,296 @@
 
   function sync() {
     state = collect();
-    for (const row of $$("#items .item-row")) row.classList.toggle("is-out", $("[data-part=base]", row).value === "Out");
+    for (const row of rowsIn("#items .item-row")) row.classList.toggle("is-out", $("[data-part=base]", row).value === "Out");
     updatePlaceholders(state);
+    // Re-rendering briefly shortens the page while pagination measures it,
+    // which would scroll the preview back up; put the scroll back.
+    const preview = $("#preview");
+    const [px, py, wy] = [preview.scrollLeft, preview.scrollTop, window.scrollY];
     render(state);
+    preview.scrollLeft = px;
+    preview.scrollTop = py;
+    if (window.scrollY !== wy) window.scrollTo(window.scrollX, wy);
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* storage full or disabled */ }
+  }
+
+  // ------------------------------------------------------------ edit dialog
+
+  // Tapping part of the preview opens the form field(s) behind it in a
+  // dialog. The form's own elements are moved into the dialog, so suggestion
+  // boxes, date pickers and violation handling all work as in the form; a
+  // hidden stand-in keeps their place (and order) until the dialog closes.
+  // `what` is the preview's data-edit value (see montco-render.js).
+  let editing = null; // { what, el, stand }
+
+  function editTarget(what) {
+    const i = what.indexOf(":");
+    const [kind, arg] = i < 0 ? [what, ""] : [what.slice(0, i), what.slice(i + 1)];
+    const filled = (row) => $$("input, textarea", row).some((el) => el.value.trim());
+    switch (kind) {
+      case "field": return $(`[data-key="${arg}"]`)?.closest(".field");
+      case "agency": return $("#agency-names")?.closest("fieldset");
+      case "sanitizer": return $('[data-key="sanitizer.heat"]')?.closest("fieldset");
+      case "section": return $(`#${arg}`)?.closest("fieldset");
+      case "item": return rowIn(`#items .item-row[data-item="${arg}"]`);
+      case "violation": return rowsIn("#violations .row-card")[+arg];
+      // Blank temperature rows and comments are left off the report, so count
+      // only filled ones, as collect() does.
+      case "temp": return rowsIn("#temps .temp-row").filter(filled)[+arg];
+      case "comment": return rowsIn("#comments .comment-row").filter(filled)[+arg];
+    }
+    return null;
+  }
+
+  function editTitle(what, el) {
+    const kind = what.split(":")[0];
+    if (kind === "field") return $(":scope > span", el)?.textContent || "Edit";
+    if (kind === "item") return `Item ${what.split(":")[1]}`;
+    if (el.matches("fieldset")) return $("legend", el)?.textContent || "Edit";
+    return { violation: "Violation", temp: "Temperature", comment: "Inspection comment" }[kind] || "Edit";
+  }
+
+  // el: open this element rather than looking `what` up (a new, still blank
+  // row). dropIfEmpty: closing with nothing filled in removes it again.
+  function openEditor(what, el = editTarget(what), { dropIfEmpty = false } = {}) {
+    closeEditor();
+    if (!el) return;
+    const stand = el.cloneNode(false); // same tag, class and data-* so the form's queries still find it
+    stand.removeAttribute("id");
+    stand.dataset.stand = "";
+    stand._moved = el;
+    el.replaceWith(stand);
+    $("#editor-title").textContent = editTitle(what, el);
+    $("#editor-body").replaceChildren(el);
+    $("#editor").hidden = false;
+    document.body.classList.add("editor-open");
+    editing = { what, el, stand, dropIfEmpty };
+    // A single field: straight into typing. Bigger blocks: let them look first.
+    if (what.startsWith("field:")) $("input, textarea, select", el)?.focus();
+  }
+
+  function closeEditor() {
+    if (!editing) return;
+    const { el, stand, dropIfEmpty } = editing;
+    editing = null;
+    const blank = dropIfEmpty && !$$("input:not([type=checkbox]), textarea, select", el).some((f) => f.value.trim());
+    if (el.parentNode === $("#editor-body") && !blank) stand.replaceWith(el);
+    else { el.remove(); stand.remove(); } // removed in the dialog, or added and left blank
+    $("#editor").hidden = true;
+    document.body.classList.remove("editor-open");
+    if (blank) sync();
+  }
+
+  // "+ Add" in the preview: a new violation or temperature opens on its own;
+  // comments open the comments section, with its search of past comments.
+  function addFromPreview(kind) {
+    if (kind === "violation") {
+      const card = addViolation();
+      sync();
+      openEditor(`violation:${rowsIn("#violations .row-card").length - 1}`, card, { dropIfEmpty: true });
+      $(".item-pick .suggest-input", card).focus();
+    } else if (kind === "temp") {
+      addTemp();
+      const row = $("#temps").lastElementChild;
+      openEditor("temp:new", row, { dropIfEmpty: true });
+      $("input", row).focus();
+    } else if (kind === "comment") {
+      openEditor("section:comments");
+      $("#editor-body .suggest-input")?.focus();
+    }
+  }
+
+  // ------------------------------------------------------------ zoom, pan, pinch
+
+  // Desktop: the preview pane scrolls and the Zoom box scales the pages.
+  // Phones (app.css, max-width 800px): the pages sit in a fixed viewport and
+  // are moved by dragging and scaled by pinching or the Zoom box.
+  const ZOOM_KEY = "inspection-report-zoom";
+  const ZOOM_MIN = 0.25, ZOOM_MAX = 3;
+  const phone = window.matchMedia("(max-width: 800px)");
+  const view = { x: 0, y: 0, z: 1 };
+
+  function applyView() {
+    const preview = $("#preview");
+    preview.style.setProperty("--px", `${view.x}px`);
+    preview.style.setProperty("--py", `${view.y}px`);
+    document.documentElement.style.setProperty("--zoom", view.z);
+    const sel = $("#zoom");
+    const custom = $("#zoom-custom");
+    const listed = [...sel.options].find((o) => o !== custom && Math.abs(+o.value - view.z) < 0.001);
+    custom.hidden = !!listed;
+    if (listed) sel.value = listed.value;
+    else {
+      custom.value = String(view.z);
+      custom.textContent = `${Math.round(view.z * 100)}%`;
+      sel.value = custom.value;
+    }
+  }
+
+  // Keep at least part of the report on screen.
+  function clampView() {
+    const preview = $("#preview");
+    const pages = $("#preview .pages");
+    if (!pages) return;
+    const vw = preview.clientWidth, vh = preview.clientHeight;
+    const w = pages.offsetWidth * view.z, hgt = pages.offsetHeight * view.z;
+    const slack = 60;
+    view.x = Math.min(Math.max(view.x, Math.min(0, vw - w) - slack), Math.max(0, vw - w) + slack);
+    view.y = Math.min(Math.max(view.y, Math.min(0, vh - hgt) - slack), Math.max(0, vh - hgt) + slack);
+  }
+
+  // Zoom to z keeping the point (cx, cy) of the preview pane where it is.
+  function zoomAt(z, cx, cy) {
+    z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+    view.x = cx - ((cx - view.x) * z) / view.z;
+    view.y = cy - ((cy - view.y) * z) / view.z;
+    view.z = z;
+    clampView();
+    applyView();
+  }
+
+  function saveZoom() {
+    try { localStorage.setItem(ZOOM_KEY, String(view.z)); } catch { /* storage disabled */ }
+  }
+
+  function initPanZoom() {
+    const preview = $("#preview");
+    try {
+      const z = +localStorage.getItem(ZOOM_KEY);
+      if (z >= ZOOM_MIN && z <= ZOOM_MAX) view.z = z;
+    } catch { /* storage disabled */ }
+    applyView();
+
+    $("#zoom").addEventListener("change", (e) => {
+      const z = +e.target.value;
+      if (!z) return;
+      if (phone.matches) zoomAt(z, preview.clientWidth / 2, 0);
+      else { view.z = z; applyView(); }
+      saveZoom();
+    });
+
+    $("#btn-fit").addEventListener("click", () => {
+      const pages = $("#preview .pages");
+      if (!pages) return;
+      view.z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, preview.clientWidth / pages.offsetWidth));
+      view.x = 0;
+      view.y = 0;
+      applyView();
+      saveZoom();
+    });
+
+    // Pointers are followed on window, not captured: capturing would retarget
+    // the tap's click to the pane and break tapping fields.
+    const pointers = new Map();
+    let start = null; // gesture start: view, pointer positions
+    let moved = false;
+
+    const local = (p) => {
+      const r = preview.getBoundingClientRect();
+      return { x: p.x - r.left, y: p.y - r.top };
+    };
+    const restart = () => {
+      const pts = [...pointers.values()].map(local);
+      start = { view: { ...view }, pts };
+    };
+
+    preview.addEventListener("pointerdown", (e) => {
+      if (!pointers.size) moved = false; // a new touch: whatever came before is done
+      if (!phone.matches || e.target.closest("button")) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      restart();
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const pts = [...pointers.values()].map(local);
+      if (pts.length === 1 && start.pts.length === 1) {
+        const dx = pts[0].x - start.pts[0].x, dy = pts[0].y - start.pts[0].y;
+        if (!moved && Math.hypot(dx, dy) < 8) return; // still a tap
+        moved = true;
+        view.x = start.view.x + dx;
+        view.y = start.view.y + dy;
+        clampView();
+        applyView();
+      } else if (pts.length >= 2 && start.pts.length >= 2) {
+        moved = true;
+        const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+        const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) || 1;
+        const m0 = mid(start.pts[0], start.pts[1]), m = mid(pts[0], pts[1]);
+        const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, start.view.z * dist(pts[0], pts[1]) / dist(start.pts[0], start.pts[1])));
+        // The report point that was under the fingers' midpoint stays under it.
+        view.z = z;
+        view.x = m.x - ((m0.x - start.view.x) * z) / start.view.z;
+        view.y = m.y - ((m0.y - start.view.y) * z) / start.view.z;
+        clampView();
+        applyView();
+      }
+    });
+    const up = (e) => {
+      if (!pointers.delete(e.pointerId)) return;
+      if (pointers.size) restart(); // pinch down to one finger: carry on dragging
+      else if (moved) saveZoom();
+    };
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    // A drag or pinch is not a tap on whatever it ended over.
+    preview.addEventListener("click", (e) => {
+      if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; }
+    }, true);
+    // Mouse wheel and trackpad in the phone layout (a narrow desktop window):
+    // scroll pans; a trackpad pinch (sent as Ctrl + wheel) or Ctrl/Cmd + wheel zooms.
+    preview.addEventListener("wheel", (e) => {
+      if (!phone.matches) return; // desktop layout: the pane scrolls natively
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? preview.clientHeight : 1;
+      if (e.ctrlKey || e.metaKey) {
+        const at = local({ x: e.clientX, y: e.clientY });
+        zoomAt(view.z * Math.exp((-e.deltaY * unit) / 300), at.x, at.y);
+      } else {
+        view.x -= e.deltaX * unit;
+        view.y -= e.deltaY * unit;
+        clampView();
+        applyView();
+      }
+      clearTimeout(wheelSave);
+      wheelSave = setTimeout(saveZoom, 300);
+    }, { passive: false });
+    let wheelSave = 0;
+
+    // The phone pane only moves by view.x / view.y. The browser can still
+    // scroll it natively (find-in-page, scrollIntoView), which would shift
+    // the report and the floating buttons out of place, so undo that.
+    preview.addEventListener("scroll", () => {
+      if (phone.matches && (preview.scrollTop || preview.scrollLeft)) preview.scrollTo(0, 0);
+    });
+
+    // iOS Safari's own page pinch-zoom.
+    preview.addEventListener("gesturestart", (e) => e.preventDefault());
+
+    // Moving between phone and desktop widths (rotating a tablet, resizing).
+    phone.addEventListener("change", () => {
+      view.x = 0;
+      view.y = 0;
+      applyView();
+    });
+  }
+
+  // A one-time welcome on the first visit; dismissing it is remembered.
+  function initWelcome() {
+    const KEY = "inspection-report-welcomed";
+    try { if (localStorage.getItem(KEY)) return; } catch { /* storage disabled: show it each visit */ }
+    const dlg = $("#welcome");
+    const close = () => {
+      dlg.hidden = true;
+      document.body.classList.remove("editor-open");
+      try { localStorage.setItem(KEY, "1"); } catch { /* storage disabled */ }
+    };
+    $("#welcome-ok").addEventListener("click", close);
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) close(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !dlg.hidden) close(); });
+    dlg.hidden = false;
+    document.body.classList.add("editor-open");
+    $("#welcome-ok").focus();
   }
 
   function download(name, text) {
@@ -1073,15 +1426,66 @@
     // The layout and agency dropdowns rebuild the form in their own change
     // handlers; an early sync on their "input" event would record the new
     // choice first and leave those handlers nothing to compare against.
-    form.addEventListener("input", (e) => {
+    const onInput = (e) => {
       if (!e.target.matches("#template, #agency-preset, .suggest-input")) sync();
-    });
-    // Typing in the agency fields: show "Custom…" unless the text still matches
-    // a preset. Only these fields, or picking a preset would undo itself.
-    form.addEventListener("input", (e) => {
+      // Typing in the agency fields: show "Custom…" unless the text still
+      // matches a preset. Only these fields, or picking a preset would undo itself.
       if (e.target.matches("#agency-names, #agency-address, #agency-cont, #agency-phone")) matchAgencyPreset(state.agency);
+    };
+    // The edit dialog holds form elements while open, so it listens the same way.
+    for (const host of [form, $("#editor")]) {
+      host.addEventListener("input", onInput);
+      host.addEventListener("change", sync);
+    }
+    $("#editor-done").addEventListener("click", closeEditor);
+    $("#editor").addEventListener("click", (e) => { if (e.target.id === "editor") closeEditor(); });
+    document.addEventListener("keydown", (e) => {
+      // Escape in a suggestion box closes its list, not the dialog.
+      if (e.key === "Escape" && editing && !e.target.matches(".suggest-input")) closeEditor();
     });
-    form.addEventListener("change", sync);
+
+    // Tapping the preview edits the item it shows: a status word circles that
+    // status (tapping the circled one again clears it, where the form allows
+    // blank), and the COS / R cells toggle their X.
+    const addMenu = $("#add-menu");
+    const showAddMenu = (on) => {
+      addMenu.hidden = !on;
+      $("#btn-add").setAttribute("aria-expanded", String(on));
+    };
+    $("#btn-add").addEventListener("click", (e) => {
+      e.stopPropagation();
+      showAddMenu(addMenu.hidden);
+    });
+    document.addEventListener("click", (e) => {
+      if (!addMenu.hidden && !e.target.closest("#add-menu")) showAddMenu(false);
+    });
+
+    $("#preview").addEventListener("click", (e) => {
+      const adder = e.target.closest("[data-add]");
+      if (adder) {
+        showAddMenu(false);
+        addFromPreview(adder.dataset.add);
+        return;
+      }
+      const cell = e.target.closest("[data-tap]");
+      if (!cell) {
+        const part = e.target.closest("[data-edit]");
+        if (part) openEditor(part.dataset.edit);
+        return;
+      }
+      const num = cell.closest("[data-item]")?.dataset.item;
+      const row = num && rowIn(`#items .item-row[data-item="${num}"]`);
+      if (!row) return;
+      const sel = $("[data-part=base]", row);
+      if (cell.dataset.tap === "status") {
+        const v = cell.dataset.value;
+        sel.value = sel.value === v && [...sel.options].some((o) => o.value === "") ? "" : v;
+      } else {
+        const box = $(`[data-part=${cell.dataset.tap}]`, row);
+        box.checked = !box.checked;
+      }
+      sync();
+    });
 
     $("#btn-new").addEventListener("click", () => {
       if (confirm("Start a new blank report? The current one will be cleared (save it first if you need it).")) {
@@ -1104,6 +1508,10 @@
       }
     });
     $("#btn-print").addEventListener("click", () => window.print());
+    // The preview shows empty sections to tap; the printout leaves them out.
+    // Both the button and the browser's own Print (Ctrl/Cmd+P) land here.
+    window.addEventListener("beforeprint", () => { printing = true; render(state); });
+    window.addEventListener("afterprint", () => { printing = false; render(state); });
     // Hidden JSON save/load buttons: Ctrl+Shift+Alt+J (Cmd+Shift+Option+J on a
     // Mac) shows or hides them, and the choice is remembered. Plain
     // Ctrl/Cmd+Shift+J is taken by browser consoles, which pages can't override.
@@ -1119,20 +1527,12 @@
     });
 
     // Preview zoom is remembered too, like the report itself.
-    const ZOOM_KEY = "inspection-report-zoom";
-    const setZoom = (v) => document.documentElement.style.setProperty("--zoom", v);
-    try {
-      const z = localStorage.getItem(ZOOM_KEY);
-      if (z && [...$("#zoom").options].some((o) => o.value === z)) { $("#zoom").value = z; setZoom(z); }
-    } catch { /* storage disabled */ }
-    $("#zoom").addEventListener("change", (e) => {
-      setZoom(e.target.value);
-      try { localStorage.setItem(ZOOM_KEY, e.target.value); } catch { /* storage disabled */ }
-    });
+    initPanZoom();
 
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch { /* ignore */ }
     fill(saved || blankReport());
+    initWelcome();
   }
 
   init();
