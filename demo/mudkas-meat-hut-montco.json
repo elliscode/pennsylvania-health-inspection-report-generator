@@ -1,0 +1,182 @@
+{
+  "template": "montco56",
+  "agency": {
+    "nameLines": [
+      "Demo Valley Health Department - Sample Report for Demonstration Only"
+    ],
+    "continuationName": "Demo Valley Health Department",
+    "addressLines": [
+      "Demo Valley Health Center",
+      "123 Example Rd",
+      "Demo City, PA 00000",
+      "Phone: 555-555-0100",
+      "Fax: 555-555-0101"
+    ],
+    "phone": ""
+  },
+  "facility": "Mudka's Meat Hut",
+  "address": "1 JUNGLE PASS RD MOUNTAIN VILLAGE, PA 00000",
+  "municipality": "Mountain Village",
+  "owner": "Mudka",
+  "licenseNumber": "A00042",
+  "licenseExpiration": "05/31/2027",
+  "inspDate": "12/13/2026",
+  "inspReason": "Complaint",
+  "timeIn": "11:30 AM",
+  "timeOut": "01:15 PM",
+  "facilityClosure": "",
+  "reinspectionDate": "12/20/2026",
+  "totalViolations": "",
+  "riskViolations": "",
+  "items": {
+    "1": "In",
+    "2": "In",
+    "3": "In",
+    "4": "In",
+    "5": "In",
+    "6": "N/O",
+    "7": "In",
+    "8": "In",
+    "9": "In",
+    "10": "Out, C",
+    "11": "In",
+    "12": "N/O",
+    "13": "In",
+    "14": "N/A",
+    "15": "In",
+    "16": "In",
+    "17": "In",
+    "18": "N/O",
+    "19": "N/O",
+    "20": "N/O",
+    "21": "N/O",
+    "22": "Out, R",
+    "23": "In",
+    "24": "N/O",
+    "25": "N/A",
+    "26": "N/A",
+    "27": "N/A",
+    "28": "Out, C",
+    "29": "N/A",
+    "30": "In",
+    "31": "In",
+    "32": "N/A",
+    "33": "In",
+    "34": "N/O",
+    "35": "N/O",
+    "36": "In",
+    "37": "In",
+    "38": "Out",
+    "39": "In",
+    "40": "In",
+    "41": "In",
+    "42": "In",
+    "43": "In",
+    "44": "In",
+    "45": "In",
+    "46": "In",
+    "47": "In",
+    "48": "In",
+    "49": "In",
+    "50": "In",
+    "51": "In",
+    "52": "In",
+    "53": "In",
+    "54": "In",
+    "55": "Out",
+    "56": "In"
+  },
+  "sanitizer": {
+    "heat": false,
+    "heatTemp": "",
+    "chemical": true,
+    "chemicalType": "Cl",
+    "ph": "",
+    "cfsmName": "Mudka",
+    "cfsmNumber": "26-MU-000042",
+    "cfsmExp": "12/13/2031"
+  },
+  "temps": [
+    {
+      "item": "spinach puffs",
+      "location": "cold-hold unit",
+      "temp": "52"
+    },
+    {
+      "item": "meat hut special",
+      "location": "hot-hold unit",
+      "temp": "158"
+    },
+    {
+      "item": "ambient",
+      "location": "walk in cooler",
+      "temp": "38"
+    },
+    {
+      "item": "hot water",
+      "location": "hand sink",
+      "temp": "112"
+    },
+    {
+      "item": "ambient",
+      "location": "walk in freezer",
+      "temp": "-2"
+    },
+    {
+      "item": "soup of the day",
+      "location": "hot-hold unit",
+      "temp": "141"
+    }
+  ],
+  "violations": [
+    {
+      "item": 10,
+      "code": "5-205.11",
+      "codeTitle": "Using a Handwashing Sink-Operation and Maintenance",
+      "comment": "Handwashing sink on the cook line blocked by stacked serving platters and not accessible to food employees. Facility relocated platters during time of inspection. Handwashing sinks must be accessible at all times. COS",
+      "correctBy": "",
+      "repeat": ""
+    },
+    {
+      "item": 22,
+      "code": "3-501.16(A)(2) and (B)",
+      "codeTitle": "Time/Temperature Control for Safety Food, Hot and Cold Holding",
+      "comment": "Spinach puffs prepared on site held in cold-hold unit at 52F, above an approved cold holding temperature of 41F or below. Person in charge voluntarily discarded items. Facility must repair unit to maintain 41F or below. Repeat",
+      "correctBy": "",
+      "repeat": ""
+    },
+    {
+      "item": 28,
+      "code": "7-201.11",
+      "codeTitle": "Separation",
+      "comment": "Several unlabeled glass vials of an unknown liquid stored on shelf directly above food preparation table. A patron, identified as Yzma, stated the vials were hers and were \"extracts.\" Vials removed from kitchen during time of inspection. COS",
+      "correctBy": "",
+      "repeat": ""
+    },
+    {
+      "item": 38,
+      "code": "6-501.115",
+      "codeTitle": "Prohibiting Animals",
+      "comment": "Live llama observed in dining area. Person in charge stated llama was accompanying a regular customer, Pacha, and that the llama \"insisted\" on being seated. Live animals other than service animals are not permitted in food facility dining areas. Remove animal from premises.",
+      "correctBy": "",
+      "repeat": ""
+    },
+    {
+      "item": 55,
+      "code": "6-201.11",
+      "codeTitle": "Floors, Walls and Ceilings-Cleanability",
+      "comment": "Unmarked wall lever observed beside cook line. When operated, lever opened a trap door in floor beneath dining area. Opening not guarded and floor beneath not cleanable. Label and secure lever, and close and seal floor opening so floor is smooth, durable, and easily cleanable.",
+      "correctBy": "",
+      "repeat": ""
+    }
+  ],
+  "comments": [
+    "This report is a demonstration of the Inspection Report Generator. The facility, agency, people, and findings are fictional.",
+    "Inspection conducted in response to a complaint from a customer, Kuzco, who reported a llama in the dining area.",
+    "Failure to correct and maintain; any and all violations may lead to legal action, citations, and/or closure.",
+    "Facility has been scheduled for a re-inspection which will take place on or after December 20, 2026.",
+    "EHS observed kitchen staff singing to a customer for a birthday. No violation; noted for the record."
+  ],
+  "printedAt": "",
+  "watermark": "DEMO"
+}

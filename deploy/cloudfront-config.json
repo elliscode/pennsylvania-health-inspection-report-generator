@@ -1,0 +1,38 @@
+{
+  "CallerReference": "CALLER_REFERENCE",
+  "Comment": "inspection.elliscode.com - inspection report generator (static)",
+  "Enabled": true,
+  "Aliases": { "Quantity": 1, "Items": ["inspection.elliscode.com"] },
+  "DefaultRootObject": "index.html",
+  "Origins": {
+    "Quantity": 1,
+    "Items": [
+      {
+        "Id": "s3-site",
+        "DomainName": "BUCKET_NAME.s3.us-east-1.amazonaws.com",
+        "OriginAccessControlId": "OAC_ID",
+        "S3OriginConfig": { "OriginAccessIdentity": "" }
+      }
+    ]
+  },
+  "DefaultCacheBehavior": {
+    "TargetOriginId": "s3-site",
+    "ViewerProtocolPolicy": "redirect-to-https",
+    "AllowedMethods": {
+      "Quantity": 2,
+      "Items": ["GET", "HEAD"],
+      "CachedMethods": { "Quantity": 2, "Items": ["GET", "HEAD"] }
+    },
+    "Compress": true,
+    "CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6",
+    "ResponseHeadersPolicyId": "67f7725c-6f97-4210-82d7-5512b31e9d03"
+  },
+  "ViewerCertificate": {
+    "ACMCertificateArn": "CERT_ARN",
+    "SSLSupportMethod": "sni-only",
+    "MinimumProtocolVersion": "TLSv1.2_2021"
+  },
+  "PriceClass": "PriceClass_100",
+  "HttpVersion": "http2and3",
+  "IsIPV6Enabled": true
+}

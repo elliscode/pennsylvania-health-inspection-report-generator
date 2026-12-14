@@ -1,0 +1,104 @@
+{
+  "template": "standard57",
+  "agency": {
+    "nameLines": [
+      "Demo Valley Health Department",
+      "Inspection Report Generator",
+      "Sample Report for Demonstration Only"
+    ],
+    "addressLines": [
+      "123 EXAMPLE RD",
+      "DEMO CITY, PA 00000"
+    ],
+    "phone": "555-555-0100"
+  },
+  "facility": "MUDKA'S MEAT HUT",
+  "facilityId": "000001",
+  "owner": "MUDKA",
+  "address": "1 Jungle Pass RD",
+  "cityState": "Mountain Village PA",
+  "zip": "00000",
+  "county": "Demo",
+  "region": "Territory 0",
+  "phone": "(555) 555-0142",
+  "inspId": "0000042",
+  "inspDate": "12/13/2026",
+  "inspReason": "Complaint",
+  "riskFactors": "",
+  "repeatRiskFactors": "",
+  "overallCompliance": "",
+  "items": {
+    "1": "In", "2": "In", "3": "In", "4": "In", "5": "In", "6": "In", "7": "In", "8": "In",
+    "9": "Out, C", "10": "In", "11": "N/O", "12": "In", "13": "N/A", "14": "In", "15": "In",
+    "16": "In", "17": "In", "18": "N/O", "19": "N/O", "20": "In", "21": "Out, R", "22": "In",
+    "23": "N/A", "24": "N/A", "25": "N/A", "26": "N/A", "27": "Out, C", "28": "N/A",
+    "29": "In", "30": "In", "31": "In", "32": "In", "33": "In", "34": "In", "35": "In",
+    "36": "In", "37": "Out", "38": "In", "39": "In", "40": "In", "41": "In", "42": "In",
+    "43": "In", "44": "In", "45": "In", "46": "In", "47": "In", "48": "In", "49": "In",
+    "50": "In", "51": "In", "52": "In", "53": "In", "54": "Out", "55": "In", "56": "In",
+    "57": "In"
+  },
+  "visitDate": "",
+  "personInCharge": "Mudka",
+  "personInChargeSignature": "Mudka",
+  "picSigDate": "",
+  "inspector": "Kronk",
+  "inspectorSignature": "Kronk",
+  "inspectorSigDate": "",
+  "timeIn": "11:30 AM",
+  "timeOut": "1:15 PM",
+  "temps": [
+    { "item": "Spinach Puffs", "location": "Cold-Hold Unit", "temp": "52" },
+    { "item": "Meat Hut Special", "location": "Hot-Hold Unit", "temp": "158" },
+    { "item": "Ambient", "location": "Walk-In Cooler", "temp": "38" },
+    { "item": "Hot Water", "location": "Sink", "temp": "112" },
+    { "item": "Ambient", "location": "Walk-In Freezer", "temp": "Frozen solid" },
+    { "item": "Soup of the Day", "location": "Hot-Hold Unit", "temp": "141" }
+  ],
+  "violations": [
+    {
+      "item": 9,
+      "code": "5 - 205.11",
+      "comment": "Handwashing sink on the cook line was blocked by stacked serving platters and was not accessible to food employees.\n\nPlatters were relocated during the inspection. Keep handwashing sinks accessible at all times.",
+      "correctBy": "",
+      "repeat": ""
+    },
+    {
+      "item": 21,
+      "code": "3 - 501.16(A2) (B)",
+      "comment": "Spinach puffs prepared on site were held in the cold-hold unit at 52°F, above the required 41°F or below.\n\nPerson in charge discarded the product. Repair the cold-hold unit so it maintains 41°F or below.",
+      "correctBy": "12/20/2026",
+      "repeat": "Repeat Violation"
+    },
+    {
+      "item": 27,
+      "code": "7 - 201.11",
+      "comment": "Several unlabeled glass vials of an unknown liquid were stored on a shelf directly above the food preparation table. A patron, identified as Yzma, stated the vials were hers and were \"extracts.\"\n\nVials were removed from the kitchen during the inspection. Toxic or unidentified substances may not be stored above or near food, equipment, or utensils.",
+      "correctBy": "",
+      "repeat": ""
+    },
+    {
+      "item": 37,
+      "code": "6 - 501.115",
+      "comment": "A live llama was observed in the dining area. The person in charge stated the llama was accompanying a regular customer, Pacha, and that the llama \"insisted\" on being seated.\n\nLive animals other than service animals are not permitted in food facility dining areas. Remove the animal from the premises.",
+      "correctBy": "12/13/2026",
+      "repeat": ""
+    },
+    {
+      "item": 54,
+      "code": "6 - 501.12",
+      "comment": "An unmarked wall lever was observed beside the cook line. When operated, it opened a trap door in the floor beneath the dining area. The opening was not guarded and the floor beneath it was not cleanable.\n\nLabel and secure the lever, and close and seal the floor opening so the floor is smooth, durable, and easily cleanable.",
+      "correctBy": "1/13/2027",
+      "repeat": ""
+    }
+  ],
+  "comments": [
+    "This report is a demonstration of the Inspection Report Generator. The facility, agency, people, and findings are fictional.",
+    "This inspection was conducted in response to a complaint from a customer, Kuzco, who reported a llama in the dining area.",
+    "Report has been reviewed with the person in charge, and all violations will be corrected within the specified time period.",
+    "The inspector observed the kitchen staff singing to a customer for a birthday. No violation; noted for the record.",
+    "A follow-up inspection will be conducted after the correct-by dates above."
+  ],
+  "printedAt": "12/13/2026 10:30:00 AM",
+  "watermark": "DEMO"
+}

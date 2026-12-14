@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inspection Report Generator</title>
+  <meta name="description" content="Fill in a form and get a printable Montgomery County food establishment inspection report, with suggestions from past reports for every field.">
+
+  <!-- Link previews (Open Graph: iMessage, Slack, Facebook, LinkedIn, ...; Twitter/X card). The image is 1200x630. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Inspection Report Generator">
+  <meta property="og:url" content="https://inspection.elliscode.com/">
+  <meta property="og:title" content="Inspection Report Generator">
+  <meta property="og:description" content="Fill in a form and get a printable Montgomery County food establishment inspection report, with suggestions from past reports for every field.">
+  <meta property="og:image" content="https://inspection.elliscode.com/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A filled-in sample inspection report for food establishments, with circled compliance statuses.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Inspection Report Generator">
+  <meta name="twitter:description" content="Fill in a form and get a printable Montgomery County food establishment inspection report, with suggestions from past reports for every field.">
+  <meta name="twitter:image" content="https://inspection.elliscode.com/og-image.png">
+  <meta name="twitter:image:alt" content="A filled-in sample inspection report for food establishments, with circled compliance statuses.">
+  <link rel="canonical" href="https://inspection.elliscode.com/">
+
+  <!-- Icons: SVG for modern browsers, .ico for older ones, square PNG for iOS home screens. -->
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#1d5fbf">
+
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="report.css">
+</head>
+<body>
+  <header class="toolbar">
+    <h1>Inspection Report Generator</h1>
+    <!-- Phone widths only (see app.css): show the form or the preview, not both. -->
+    <div class="view-switch" role="radiogroup" aria-label="Show">
+      <input type="radio" name="view" id="view-entry" checked><label for="view-entry">Entry</label>
+      <input type="radio" name="view" id="view-preview"><label for="view-preview">Preview</label>
+    </div>
+    <div class="toolbar-actions">
+      <button type="button" id="btn-new">New report</button>
+      <!-- JSON save/load: hidden unless Ctrl/Cmd+Shift+Alt+J is pressed (see .dev-only in app.css). -->
+      <label class="button dev-only">Load JSON<input type="file" id="file-load" accept="application/json,.json" hidden></label>
+      <button type="button" id="btn-save" class="dev-only">Save JSON</button>
+      <label class="zoom">Zoom
+        <select id="zoom">
+          <option value="0.6">60%</option>
+          <option value="0.75">75%</option>
+          <option value="1" selected>100%</option>
+        </select>
+      </label>
+      <button type="button" id="btn-print" class="primary">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <form id="form" class="form" autocomplete="off" onsubmit="return false"></form>
+    <section id="preview" class="preview" aria-label="Report preview"></section>
+  </main>
+
+  <div id="datalists" hidden></div>
+
+  <script src="templates.js"></script>
+  <script src="field-options.js"></script>
+  <script src="montco-render.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

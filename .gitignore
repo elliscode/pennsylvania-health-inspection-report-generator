@@ -1,0 +1,13 @@
+# Sample reports stay local; only the placeholder is tracked
+sample-data/*
+!sample-data/.gitkeep
+
+# Python
+__pycache__/
+.venv/
+
+# Deploy: filled-in templates and release settings
+deploy/local/
+
+# macOS Finder metadata
+.DS_Store

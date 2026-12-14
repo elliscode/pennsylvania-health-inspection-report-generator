@@ -1,0 +1,256 @@
+/* The printed report. Pages are US Letter at real size; the preview zooms them. */
+
+.page {
+  position: relative;
+  width: 8.5in;
+  height: 11in;
+  margin: 0 auto 24px;
+  padding: 0.4in 0.5in 0.35in;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  font: 7.6pt/1.13 Arial, Helvetica, sans-serif;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+/* Continuation pages: the body takes the space between header and footer,
+   and app.js starts a new page when the next row would not fit in it. */
+.r-body { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+
+.page b { font-weight: 700; }
+
+/* agency header */
+.r-agency {
+  display: grid;
+  grid-template-columns: 1.6in 1fr 1.6in;
+  align-items: start;
+  margin-bottom: 6px;
+}
+.r-agency .names { text-align: center; font-weight: 700; font-size: 9pt; line-height: 1.25; }
+.r-agency .names .first { font-size: 11pt; }
+.r-agency .addr { font-size: 7.5pt; line-height: 1.25; padding-top: 12px; }
+.r-agency.single { grid-template-columns: 1fr; }
+.r-agency.single .names { font-size: 9pt; font-weight: 700; }
+.r-agency.single .addr { text-align: center; padding-top: 0; font-weight: 700; font-size: 9pt; }
+
+.r-title {
+  border: 1px solid #000;
+  text-align: center;
+  font-weight: 700;
+  font-size: 11pt;
+  padding: 2px;
+}
+.r-title .final { color: #1a3fd6; font-size: 9pt; }
+
+.r-facility {
+  display: grid;
+  grid-template-columns: 1fr 2.3in;
+  gap: 8px;
+  font-size: 7.8pt;
+  line-height: 1.22;
+  padding: 2px 2px 6px;
+}
+
+/* boxed sections */
+.r-box { border: 1px solid #000; margin-top: 6px; }
+.r-box + .r-box { margin-top: 0; border-top: 0; }
+.r-head {
+  text-align: center;
+  font-weight: 700;
+  font-size: 8.5pt;
+  padding: 2px 4px;
+  border-bottom: 1px solid #000;
+}
+.r-head .sub { font-weight: 400; font-size: 7pt; }
+.r-band-head { border-top: 2px solid #000; }
+.r-legend {
+  text-align: center;
+  font-size: 8.2pt;
+  padding: 2px;
+  border-bottom: 1px solid #000;
+}
+
+.r-cols { display: grid; grid-template-columns: 1fr 1fr; }
+.r-cols > div + div { border-left: 1px solid #000; }
+
+table.r-items { width: 100%; border-collapse: collapse; }
+table.r-items td { padding: 0 3px; vertical-align: top; }
+table.r-items .sec td { font-weight: 700; text-align: center; padding-top: 1px; }
+table.r-items .num { width: 22px; text-align: right; padding-right: 2px; }
+table.r-items .st {
+  width: 52px;
+  text-align: center;
+  border-left: 1px solid #000;
+  white-space: nowrap;
+}
+table.r-items tr.item td { border-top: 1px solid #c8c8c8; }
+table.r-items tr.item.out .st { font-weight: 700; }
+
+table.r-signoff { width: 100%; border-collapse: collapse; border-top: 1px solid #000; }
+table.r-signoff th { font-size: 7pt; font-weight: 700; padding: 2px; border-bottom: 1px solid #000; }
+table.r-signoff td { padding: 4px 3px; border-left: 1px solid #ddd; vertical-align: middle; }
+table.r-signoff td:first-child { border-left: 0; }
+.sig { font-family: "Snell Roundhand", "Brush Script MT", "Segoe Script", cursive; font-size: 11pt; }
+
+/* page 2 tables */
+table.r-grid { width: 100%; border-collapse: collapse; }
+table.r-grid th {
+  font-weight: 400;
+  font-size: 8.4pt;
+  padding: 2px 4px;
+  border-bottom: 1px solid #000;
+  border-left: 1px solid #ccc;
+}
+table.r-grid td {
+  padding: 3px 4px;
+  vertical-align: top;
+  border-top: 1px solid #ccc;
+  border-left: 1px solid #ccc;
+  font-size: 8.4pt;
+}
+table.r-grid th:first-child, table.r-grid td:first-child { border-left: 0; }
+table.r-grid .temp { text-align: right; white-space: nowrap; }
+table.r-grid td.group-start, table.r-grid th.group-start { border-left: 1.5px solid #000; }
+table.r-viol th { font-weight: 700; font-size: 7.6pt; }
+table.r-viol td { font-size: 7.8pt; }
+table.r-viol .c-item { width: 0.6in; }
+table.r-viol .c-code { width: 0.95in; }
+table.r-viol .c-date { width: 1.1in; text-align: center; }
+table.r-viol .c-rep { width: 1.05in; text-align: center; }
+table.r-viol .comment p { margin: 0 0 6px; }
+table.r-viol .comment p:last-child { margin: 0; }
+
+.r-comments { padding: 3px 4px; font-size: 7.8pt; }
+.r-comments p { margin: 0 0 6px; white-space: pre-wrap; }
+.r-comments p:last-child { margin: 0; }
+
+.r-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  font-size: 9pt;
+  padding-top: 12px;
+}
+
+.r-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font: 300 110pt/1 Arial, Helvetica, sans-serif;
+  color: rgba(0, 0, 0, 0.08);
+  transform: rotate(-52deg);
+  white-space: nowrap;
+}
+
+/* ---------- print: only the report ---------- */
+
+@page { size: letter; margin: 0; }
+
+@media print {
+  html, body { background: #fff; height: auto; }
+  .toolbar, .form, #datalists { display: none !important; }
+  .layout { display: block; height: auto; }
+  .preview { padding: 0; overflow: visible; }
+  .preview .pages { zoom: 1 !important; }
+  .page {
+    margin: 0;
+    box-shadow: none;
+    break-after: page;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page:last-child { break-after: auto; }
+}
+
+/* ================= Montgomery County (MCOPH) layout ================= */
+
+.page.mc {
+  padding: 0.45in 0.35in 0.4in;
+  font: 9px/1.15 Arial, Helvetica, sans-serif;
+}
+.page.mc table { border-collapse: collapse; width: 100%; }
+.mc-t td, .mc-t th { border: 1px solid #000; padding: 1px 2px; vertical-align: top; }
+
+/* header box */
+.mc-head .mc-title { text-align: center; }
+.mc-agency { font-size: 11px; font-weight: 700; }
+.mc-h2 { font-size: 16px; font-weight: 700; }
+.mc-pg { width: 111px; vertical-align: middle !important; white-space: nowrap; font-size: 9.5px; }
+.mc-u { display: inline-block; min-width: 22px; border-bottom: 1px solid #000; text-align: center; }
+.mc-office { width: 3.5in; font-weight: 700; font-size: 9.5px; text-align: left; border-bottom: 0 !important; }
+.mc-head th { font-size: 9.5px; text-align: right; font-weight: 700; white-space: nowrap; }
+.mc-head .mc-v { text-align: right; }
+.mc-fac td { border-bottom: 0; height: 22px; }
+.mc-fac b { font-size: 9.5px; }
+
+/* grey section bands */
+.mc-band {
+  background: #c8c8c8;
+  border: 1px solid #000;
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.mc-legend td { border-top: 0; border-bottom: 0; text-align: center; font-size: 9px; }
+.mc-legend tr + tr td { border-bottom: 1px solid #000; }
+
+/* item columns */
+.mc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2px; align-items: start; }
+table.mc-items td { border: 1px solid #000; padding: 0 2px; font-size: 8.4px; vertical-align: middle; }
+table.mc-items .mc-colhead td { font-weight: 700; font-size: 9px; text-align: left; border-left: 0 !important; border-right: 0 !important; }
+.mc-colhead .mc-x { text-align: center; }
+table.mc-items .mc-sec td { text-align: center; font-weight: 700; font-size: 13px; padding: 1px; border-left: 0 !important; border-right: 0 !important; }
+.mc-item .mc-n { width: 14px; text-align: left; }
+.mc-item .mc-s { width: 22px; text-align: center; border-left: 0; border-right: 0; white-space: nowrap; padding: 0; }
+.mc-item .mc-s + .mc-s { }
+.mc-item .mc-txt { text-align: center; line-height: 1.12; }
+.mc-x { width: 13px; text-align: center; }
+.mc-w { display: inline-block; padding: 0 3px; border: 1px solid transparent; border-radius: 25px; }
+.mc-w.mc-c { border-color: #1f3fd1; }
+.mc-w.mc-c.out { border-color: #d11f1f; }
+.mc-note {
+  margin: 16px 10px 0 18px;
+  border: 1px solid #000;
+  padding: 4px 6px;
+  font-size: 10.5px;
+  line-height: 1.2;
+}
+.mc-emergency {
+  margin-top: 14px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 12.5px;
+  line-height: 1.3;
+  padding: 0 0.3in;
+}
+
+/* continuation pages */
+.mc-san td { height: 48px; white-space: nowrap; }
+.mc-box {
+  display: inline-block;
+  width: 10px; height: 10px;
+  border: 1px solid #888;
+  border-radius: 2px;
+  font-size: 8px; line-height: 10px; text-align: center; color: #555;
+  margin: 4px 4px 0 6px;
+  vertical-align: -1px;
+}
+.mc-line { display: inline-block; border-bottom: 1px solid #000; min-height: 10px; vertical-align: bottom; }
+.mc-temps th, .mc-obs th { font-weight: 700; text-align: center; border: 1px solid #000; padding: 1px 2px; }
+.mc-temps th { font-size: 10px; }
+.mc-temps td { text-align: center; }
+.mc-obs th { font-weight: 400; font-size: 9px; }
+.mc-obs td { text-align: left; }
+.mc-obs .mc-num { width: 0.5in; text-align: center; }
+.mc-obs td.mc-num { vertical-align: top; }
+.mc-temps { table-layout: fixed; }
+.mc-temps th.mc-tl { width: 15%; }
+.mc-temps td { vertical-align: middle; font-size: 8.4px; }
+.mc-obs td { font-size: 8.4px; }
+.mc-obs td p { margin: 0 0 9px; }
+.mc-obs td p:last-child { margin-bottom: 0; }
